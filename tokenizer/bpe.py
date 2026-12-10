@@ -26,8 +26,7 @@ class BPETokenizer:
         return new_ids
 
     def train(self, text, vocab_size):
-
-        num_merges = 256 - vocab_size
+        num_merges = vocab_size - 256
         ids = list(map(int, text.encode('utf-8')))
 
         for i in range(num_merges):
@@ -43,4 +42,20 @@ class BPETokenizer:
         tokens = b"".join(self.vocab[idx] for idx in ids)
         text = tokens.decode('utf-8', errors='replace')
         return text
-    
+
+    def encode(self, text):
+        ids = list(map(int, text.encode('utf-8')))
+
+        while True:
+            stats = self.get_stats(ids)
+
+            if not stats:
+                break
+
+            pair = min(stats, key = lambda p : self.merges.get(p, float('inf')))
+            if pair not in self.merges:
+                break
+            id = self.merges[pair]
+            ids = self.merge(ids, pair, id)
+
+        return ids
